@@ -143,6 +143,15 @@
   "template_help": {
     "message": "可用变量：<br>${title} - 页面标题<br>${url} - 页面URL<br>${siteName} - 网站名称<br>${date} - 当前日期 (yyyy-MM-dd)<br>${time} - 当前时间 (HH:mm)<br>${tags} - 标签<br>${excerpt} - 页面摘要<br>${content} - 页面内容"
   },
+  "template_help_article_metadata": {
+    "message": "${author} - 文章作者<br>${published} - 文章发布时间<br>${publishedDate} - 发布日期 (YYYY-MM-DD)"
+  },
+  "document_title_template": {
+    "message": "文档名模板"
+  },
+  "document_title_template_help": {
+    "message": "默认 ${title}。示例：${publishedDate ? publishedDate + \" \" + title : title}"
+  },
   "template_restore_default": {
     "message": "恢复默认"
   },
