@@ -78,5 +78,6 @@
   "name": "__MSG_extension_name__",
   "options_page": "options.html",
   "description": "__MSG_extension_description__",
-  "version": "1.15.21"
+  "version": "1.15.21",
+  "version_name": "1.15.21-moyuqi.1-dev"
 }

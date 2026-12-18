@@ -143,6 +143,15 @@
   "template_help": {
     "message": "Available variables:<br>${title} - Page title<br>${url} - Page URL<br>${siteName} - Site name<br>${date} - Current date (yyyy-MM-dd)<br>${time} - Current time (HH:mm)<br>${tags} - Tags<br>${excerpt} - Page excerpt<br>${content} - Page content"
   },
+  "template_help_article_metadata": {
+    "message": "${author} - Article author<br>${published} - Article publication time<br>${publishedDate} - Publication date (YYYY-MM-DD)"
+  },
+  "document_title_template": {
+    "message": "Document title template"
+  },
+  "document_title_template_help": {
+    "message": "Default: ${title}. Example: ${publishedDate ? publishedDate + \" \" + title : title}"
+  },
   "template_restore_default": {
     "message": "Restore default"
   },

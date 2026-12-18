@@ -136,3 +136,11 @@ for (const expSpan of [false, true]) {
         assert.equal(document.querySelector("#styled-primary").tagName, "P");
     });
 }
+
+test("WeChat clipping falls back to the visible publication time", async t => {
+    const published = "2026年11月29日 14:30";
+    const html = fixture.replace('<div id="js_content">', `<em id="publish_time"> ${published} </em><div id="js_content">`);
+    const {window, messages} = createContentDOM(t, html, {url: wechatURL});
+    await window.clipArticle(1);
+    assert.equal(messages.find(message => message.func === "upload-copy")?.data.published, published);
+});

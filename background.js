@@ -184,13 +184,27 @@ function getDefaultClipMarkdown(requestData, contentMd) {
     return markdown;
 }
 
-function buildClipMarkdown(requestData, contentMd, clipTemplate) {
-    const excerpt = formatClipExcerpt(requestData.excerpt);
+function getClipPublishedDate(published) {
+    // Keep the calendar date reported by the source, including dates with a timezone offset.
+    const normalized = published.trim().replace(/^(\d{4})年\s*(\d{1,2})月\s*(\d{1,2})日/, "$1-$2-$3");
+    const match = /^(\d{4})([-/])(\d{1,2})\2(\d{1,2})(?=$|[Tt\s])/.exec(normalized);
+    if (!match) return "";
+    const [, year, , month, day] = match;
+    const date = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+    const parsed = new Date(date);
+    return Number.isFinite(parsed.getTime()) && parsed.toISOString().startsWith(date) ? date : "";
+}
+
+function getClipTemplateData(requestData, contentMd) {
     const { date, time } = getClipSimpleDateTime();
-    const templateData = {
+    const published = requestData.published || "";
+    return {
         title: requestData.title || "Untitled",
         siteName: requestData.siteName || "",
-        excerpt: excerpt || "",
+        excerpt: formatClipExcerpt(requestData.excerpt),
+        author: requestData.author || "",
+        published,
+        publishedDate: getClipPublishedDate(published),
         url: requestData.href,
         urlDecoded: decodeClipUrl(requestData.href),
         date,
@@ -198,14 +212,16 @@ function buildClipMarkdown(requestData, contentMd, clipTemplate) {
         tags: requestData.tags,
         content: contentMd,
     };
+}
 
+function buildClipMarkdown(requestData, clipTemplate, templateData) {
     // 渲染模板
     try {
         return renderClipTemplate(clipTemplate || SIYUAN_DEFAULT_CLIP_TEMPLATE, templateData);
     } catch (e) {
         console.error("Template rendering error:", e);
         // 如果模板渲染失败，使用默认格式
-        return getDefaultClipMarkdown(requestData, contentMd);
+        return getDefaultClipMarkdown(requestData, templateData.content);
     }
 }
 
@@ -409,10 +425,17 @@ async function createClippedDocWithDatabaseTemplate(requestData, title, markdown
 }
 
 async function handleArticleClip(requestData, apiBase, copyData, fetchFileErr) {
-    const title = requestData.title || "Untitled";
-
-    const { clipTemplate } = await storageSyncGet({ clipTemplate: SIYUAN_DEFAULT_CLIP_TEMPLATE });
-    const markdown = buildClipMarkdown(requestData, copyData.md, clipTemplate);
+    const { clipTemplate, documentTitleTemplate } = await storageSyncGet({
+        clipTemplate: SIYUAN_DEFAULT_CLIP_TEMPLATE,
+        documentTitleTemplate: SIYUAN_DEFAULT_DOCUMENT_TITLE_TEMPLATE,
+    });
+    const templateData = getClipTemplateData(requestData, copyData.md);
+    const titleTemplate = documentTitleTemplate?.trim();
+    const renderedTitle = titleTemplate && titleTemplate !== SIYUAN_DEFAULT_DOCUMENT_TITLE_TEMPLATE
+        ? renderClipTemplate(titleTemplate, templateData).replace(/[\r\n]+/g, " ").trim()
+        : templateData.title;
+    const title = renderedTitle || templateData.title;
+    const markdown = buildClipMarkdown(requestData, clipTemplate, templateData);
 
     let createResult;
     let templateCreated = false;

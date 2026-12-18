@@ -1203,6 +1203,12 @@ const siyuanSendUpload = async (tempElement, tabId, srcUrl, type, article, href,
     let excerpt = article && article.excerpt ? article.excerpt : "";
     let url = href || window.location.href;
 
+    const wechatPublishTime = type === "article" && !article?.publishedTime && window.location.hostname === "mp.weixin.qq.com"
+        ? document.querySelector("#publish_time")
+        : null;
+    const published = article?.publishedTime || wechatPublishTime?.getAttribute("datetime")?.trim()
+        || wechatPublishTime?.textContent.trim() || "";
+
     const msgJSON = {
         fetchFileErr,
         files: files,
@@ -1219,6 +1225,8 @@ const siyuanSendUpload = async (tempElement, tabId, srcUrl, type, article, href,
         title: title,
         siteName: siteName,
         excerpt: excerpt,
+        author: article?.byline || "",
+        published,
         listDocTree: items.expListDocTree,
         href: url,
         type,

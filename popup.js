@@ -554,6 +554,15 @@ function renderPopup(items) {
         input.addEventListener("change", () => chrome.storage.sync.set({ [id]: input.checked }));
     }
 
+    savePathSection.insertAdjacentHTML("beforeend", fieldHtml(
+        "document_title_template",
+        `<input class="popup__input popup__input--template u-surface" id="documentTitleTemplate"
+            placeholder="${SIYUAN_DEFAULT_DOCUMENT_TITLE_TEMPLATE}">`,
+    ) + `<p class="popup__field-help u-text-caption u-selectable">${t("document_title_template_help")}</p>`);
+    const documentTitleTemplate = savePathSection.querySelector("#documentTitleTemplate");
+    documentTitleTemplate.value = items.documentTitleTemplate || SIYUAN_DEFAULT_DOCUMENT_TITLE_TEMPLATE;
+    bindSyncInput(documentTitleTemplate, "documentTitleTemplate", { normalize: value => value.trim() });
+
     savePathSection.insertAdjacentHTML("beforeend", actionRowHtml("template_config", "templateConfig", SETTINGS_SVG));
     // 添加模板配置按钮点击事件
     savePathSection.querySelector("#templateConfig").addEventListener("click", () => {
@@ -663,7 +672,7 @@ function renderPopup(items) {
             <h2 class="modal__title u-text-heading u-selectable">${t("template_config")}</h2>
             <div class="modal__body">
                 <textarea class="modal__textarea u-surface" id="templateText"></textarea>
-                <p class="modal__help u-text-caption u-selectable" id="templateHelp">${siyuanLangData?.template_help?.message || ""}</p>
+                <p class="modal__help u-text-caption u-selectable" id="templateHelp">${t("template_help")}<br>${t("template_help_article_metadata")}</p>
             </div>
             <div class="modal__actions">
                 <button type="button" class="popup__btn u-btn u-btn--secondary" id="restoreTemplate">${t("template_restore_default")}</button>

@@ -24,7 +24,10 @@ async function clip(failedStage, template = false, options = {}) {
             runtime: {onInstalled: {addListener() {}}, onMessage: {addListener() {}}},
             contextMenus: {onClicked: {addListener() {}}},
             commands: {onCommand: {addListener() {}}},
-            storage: {sync: {get(defaults, callback) { callback({...defaults, clipTemplate: "${content}", expOpenAfterClip: true}); }}},
+            storage: {sync: {get(defaults, callback) {
+                callback({...defaults, clipTemplate: options.clipTemplate ?? "${content}", expOpenAfterClip: true,
+                    ...options.storage});
+            }}},
             tabs: {sendMessage(_id, message) { messages.push(message); }, create(value) { opened.push(value.url); }},
         },
         fetch: async (url, init) => {
@@ -80,6 +83,45 @@ test("complete clipping retains success feedback and reload", async () => {
     const {messages} = await clip();
     assert.ok(messages.some(message => message.msg === "tip_clip_ok"));
     assert.ok(messages.some(message => message.func === "reload"));
+});
+
+test("clip templates render article metadata and leave missing fields empty", async () => {
+    const clipTemplate = '${author ? "By " + author : ""}|${published}|${content}';
+    const published = "2026-11-28T14:30:00+08:00";
+    const withMetadata = await clip(undefined, false, {clipTemplate, request: {author: "Ada", published}});
+    const withoutMetadata = await clip(undefined, false, {clipTemplate});
+    const createEndpoint = "/api/filetree/createDocByParent";
+    assert.equal(withMetadata.requests.find(request => request.endpoint === createEndpoint).body.markdown, `By Ada|${published}|body`);
+    assert.equal(withoutMetadata.requests.find(request => request.endpoint === createEndpoint).body.markdown, "||body");
+});
+
+test("document title templates use the source publication date without changing the body title", async () => {
+    const storage = {documentTitleTemplate: '${publishedDate ? publishedDate + " " + title : title}'};
+    for (const [published, expectedDate] of [
+        ["2026年11月9日 16:39", "2026-11-09"],
+        ["2026-11-20T00:01:00+08:00", "2026-11-20"],
+        ["2026-02-30", ""],
+        [undefined, ""],
+    ]) {
+        const {requests} = await clip(undefined, false, {storage, request: {published}, clipTemplate: "# ${title}\n${publishedDate}"});
+        const {body} = requests.find(request => request.endpoint === "/api/filetree/createDocByParent");
+        assert.equal(body.title.text, expectedDate ? `${expectedDate} Article` : "Article");
+        assert.equal(body.markdown, `# Article\n${expectedDate}`);
+    }
+});
+
+test("rendered document names are used for legacy paths and database templates", async () => {
+    const options = {storage: {documentTitleTemplate: "Clips/${title}"}};
+    const legacy = await clip(undefined, false, {...options, legacy: true});
+    assert.equal(legacy.requests.find(request => request.endpoint === "/api/filetree/createDocWithMd").body.path, "/Clips／Article");
+    for (const [version, expected] of [["3.8.8", "Clips／Article"], ["3.8.9", "Clips/Article"]]) {
+        const database = await clip(undefined, true, {
+            ...options,
+            respond: endpoint => endpoint === "/api/system/version"
+                ? {status: 200, json: async () => ({code: 0, data: version})} : undefined,
+        });
+        assert.equal(database.requests.find(request => request.endpoint === "/api/av/createAttributeViewItemWithMarkdown").body.title, expected);
+    }
 });
 
 test("database template creation does not perform a second database insertion", async () => {
